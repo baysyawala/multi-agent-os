@@ -79,8 +79,10 @@ multi-agent-os/
 │   ├── role_blueprints.md            # Room spawn briefs for Maker, Checker (QC), and Storyteller
 │   ├── qc_protocol.md                # Domain-agnostic Maker-Checker & anti-duplicate Re-Audit SOP
 │   └── antislop_deck_guide.md        # Swiss editorial Anti-Slop presentation design manual
-└── scripts/
-    └── telemetry_dashboard.py        # 0-token local context monitor (copied to project tools/)
+├── scripts/
+│   └── telemetry_dashboard.py        # 0-token local context monitor (copied to project tools/)
+└── examples/
+    └── telemetry_dashboard_preview.png # Live 0-token telemetry dashboard showcase
 ```
 
 ---
@@ -106,13 +108,15 @@ python tools/telemetry_dashboard.py
 ```
 Generates `docs/telemetry_dashboard.html` inside your project and opens it in your browser.
 
+![Zero-Token Local Context Telemetry Dashboard](./examples/telemetry_dashboard_preview.png)
+
 ---
 
 ## Proven in Production
 
-Battle-tested on an 8-portal **Job Data Scraping & Market Analysis** pipeline (3,087 combined rows, 2,252 core Software Engineer roles):
-- **Independent QC Agent** audited live APIs + 100% CSV statistics in 1 turn (`127K` context), catching **3 `CRITICAL` issues** (23% mislabeled currencies, 179 PII emails, missing `__main__` guard) and discovering **+651 missed listings**.
-- **Builder Agent** executed fixes while strictly respecting ELT boundaries and reporting an edge case back to QC **without ever modifying `tests/`**.
+Battle-tested on an 8-portal **Job Data Scraping & Market Analysis** pipeline:
+- **Independent QC Agent** audited live APIs + 100% CSV statistics in 1 turn (`127K` context), catching **3 `CRITICAL` issues** (23% mislabeled currencies, PII leaks, missing `__main__` guard) and unlocking **+155% more valid listings** (`1,030 → 2,633` rows) on Portal #1 alone.
+- **Builder Agent** executed fixes while strictly respecting ELT boundaries and reporting an edge case back to QC **without ever modifying `tests/`** — passing Re-Audit with **0 `CRITICAL`**, **30/30 live API match**, and **0 PII leaks** (`476` emails & `15` phone numbers cleanly scrubbed).
 
 ---
 
