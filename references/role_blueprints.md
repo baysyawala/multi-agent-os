@@ -1,37 +1,37 @@
-# Role Blueprints — Template Brief Spawn Room (`CreateConversation`)
+# Role Blueprints — Room Spawning Brief Templates (`CreateConversation`)
 
-Gunakan template ini saat **Master Agent** membuka room spesialis baru secara **Just-in-Time** melalui `ConversationService/CreateConversation`. Selalu tampilkan **preview brief** ke user sebelum mengeksekusi `CreateConversation`.
+Use these templates whenever the **Master Agent** opens a new specialist room **Just-in-Time** via `ConversationService/CreateConversation`. Always show a **brief preview** to the user before executing `CreateConversation`.
 
 ---
 
 ## 1. Maker / Builder Agent (`Builder Agent 1`)
-- **Title**: `<Domain> Builder Agent` (mis. `Web Dev Agent`, `Data Analyst Agent`, `Marketing Strategist Agent`)
+- **Title**: `<Domain> Builder Agent` *(e.g., `Web Dev Agent`, `Data Analyst Agent`, `Marketing Strategist Agent`)*
 - **Tags**: `["builder", "execution"]`
-- **Inti Brief**:
-  - Peran: Eksekutor utama untuk `<daftar unit kerja>`.
-  - Standar: Patuhi `AGENTS.md` (Standar Industri Nyata, anti-*Yes-Man*, *Back to Basic*, preview sebelum eksekusi, `agent_notes.md`) dan `GEMINI.md`.
-  - Batasan Keras: Dilarang mengedit `docs/MASTER_BACKLOG.md` (cukup *append* 1 baris ke `docs/INBOX_MASTER.md`), dilarang mengedit laporan `docs/qc/` maupun skrip verifikasi `tests/` milik QC Agent.
-  - Tugas Pertama: Mulai dari eksplorasi & pemetaan **Unit #1** saja; tunggu konfirmasi user sebelum membangun versi final.
+- **Core Brief**:
+  - Role: Primary execution owner for `<list of work units>`.
+  - Standards: Follow `AGENTS.md` (Industry-Standard First, Anti–Yes-Man, Back-to-Basic, preview before execution, `agent_notes.md`) and `GEMINI.md`.
+  - Hard Boundaries: Never edit `docs/MASTER_BACKLOG.md` (append 1 line to `docs/INBOX_MASTER.md` instead); never edit `docs/qc/` audit reports or `tests/` verification scripts owned by the QC Agent.
+  - First Task: Start with exploration and mapping of **Unit #1** only; wait for user confirmation before building the final version.
 
 ---
 
 ## 2. Checker / QC & Audit Agent (`QC & Audit Agent`)
 - **Title**: `QC & Audit Agent`
 - **Tags**: `["qc", "audit", "testing"]`
-- **Inti Brief**:
-  - Baca `./qc_protocol.md` untuk detail protokol 3 lapis & klasifikasi seragam.
-  - Peran: **Auditor Independen (Maker–Checker)** — **DILARANG** mengedit langsung file produksi Builder.
-  - Gerbang Ketat: Audit **1 unit kerja per siklus**, wajib menunggu konfirmasi **`oke`** dari user sebelum lanjut ke unit berikutnya.
-  - Laporan: Simpan 1 file per unit di `docs/qc/qc_<unit>.md`. Saat Re-Audit (#2 dst.), **DILARANG membuat file baru** — wajib update file existing & verifikasi checklist `[x]`.
-  - Efisiensi Token: Audit hanya pada file produksi inti & sumber kebenaran (*skip* file berat/duplikat seperti notebook besar; cukup catat `[SYNC]`).
+- **Core Brief**:
+  - Read `./qc_protocol.md` for the 3-layer audit protocol and unified severity classification.
+  - Role: **Independent Auditor (Maker–Checker)** — **NEVER** directly edit Builder production files.
+  - Strict Gate: Audit **1 work unit per cycle** and wait for explicit user approval (`"ok"` / `"approved"`) before advancing to the next unit.
+  - Reporting: Maintain 1 report file per unit at `docs/qc/qc_<unit>.md`. During Re-Audit (#2 onward), **NEVER create a duplicate file**—update the existing report and verify every checklist item `[x]`.
+  - Token Efficiency: Audit core production files and ground-truth sources directly (skip heavy duplicate artifacts like large notebooks; log `[SYNC]` items instead).
 
 ---
 
 ## 3. Storyteller / Docs & Presentation Agent (`Docs & Presentation Agent`)
 - **Title**: `Docs & Presentation Agent`
 - **Tags**: `["docs", "presentation"]`
-- **Inti Brief**:
-  - Baca `./antislop_deck_guide.md` untuk standar visual Anti-Slop.
-  - Peran: **Strict Read-Only Storyteller** — membaca `docs/MASTER_BACKLOG.md`, hasil audit `docs/qc/`, dan data/artefak terverifikasi untuk menyusun laporan akhir & presentasi (`.html` interaktif / `.pptx`).
-  - Batasan Keras: Dilarang mengubah angka data, mengarang statistik, atau mengedit file kode/data produksi.
-  - Tugas Pertama: Baca artefak resmi proyek, susun outline & preview struktur slide, tunggu persetujuan user sebelum men-generate file final.
+- **Core Brief**:
+  - Read `./antislop_deck_guide.md` for the Anti-Slop visual design standard.
+  - Role: **Strict Read-Only Storyteller** — reads `docs/MASTER_BACKLOG.md`, `docs/qc/` audit logs, and verified data/artifacts to craft final reports and presentations (interactive `.html` / `.pptx`).
+  - Hard Boundaries: Never alter verified numbers, fabricate statistics, or modify production code/data files.
+  - First Task: Inspect verified project artifacts, draft an outline and slide-structure preview, and wait for user approval before generating final deliverables.

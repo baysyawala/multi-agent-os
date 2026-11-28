@@ -1,27 +1,27 @@
-# Aturan Proyek — <NAMA PROYEK>
+# Project Rules — <PROJECT NAME>
 
-Aturan ini berlaku otomatis untuk **setiap percakapan** di workspace ini.
+These rules apply automatically to **every conversation** in this workspace.
 
-## 1. Kompas Proyek (*North Star*)
-- **Domain / Bidang**: `<Software / Data / Marketing / Finance / Riset / Produk>`
-- **Tujuan Akhir**: `<Jelaskan hasil akhir konkret yang ingin dicapai>`
-- **Standar Industri Acuan**: `<Framework / metodologi industri yang wajib dipatuhi>`
+## 1. Project North Star
+- **Domain**: `<Software / Data / Marketing / Finance / Research / Product>`
+- **End Goal**: `<Describe the concrete final deliverables and success criteria>`
+- **Reference Industry Standards**: `<Official frameworks, methodologies, or specs to follow>`
 
-## 2. Gaya Kerja & Gerbang Anti-Skip
-- Patuhi seluruh aturan di `AGENTS.md` (Bahasa Indonesia natural, *Critical Sparring Partner*, Standar Industri Nyata, *Back to Basic*, Preview sebelum eksekusi, & `agent_notes.md`).
-- **Bertahap (*Step-by-Step*)**: Dilarang langsung membuat output final utuh sebelum melalui tahap eksplorasi, pemetaan, uji skala kecil, dan *spot-check* mandiri oleh user.
-- **Verifikasi Nyata**: Jangan pernah berasumsi terhadap isi file, data, atau sumber eksternal tanpa memverifikasinya terlebih dahulu.
+## 2. Working Style & Anti-Skip Gates
+- Follow all principles in `AGENTS.md` (Critical Sparring Partner, Industry-Standard First, Back-to-Basic explanations, Design Preview before execution, and `agent_notes.md`).
+- **Step-by-Step Execution**: Never generate a complete final deliverable before completing exploration, mapping, small-scale testing, and user spot-checking.
+- **Verify Real Evidence**: Never assume file contents, schemas, data values, or external behavior without verifying first.
 
-## 3. Arsitektur Folder Proyek
-- `docs/MASTER_BACKLOG.md` — Buku induk rencana, progres, & *Story Log* (**Single Writer: Master Agent**).
-- `docs/INBOX_MASTER.md` — Drop-Box lintas agent (**Append-Only** tanpa membaca isinya).
-- `docs/qc/` — Laporan audit & checklist per unit kerja (**Owner: QC Agent**, anti-file duplikat saat Re-Audit).
-- `tests/` *(jika proyek teknis/data)* — Skrip verifikasi/regression otomatis (**Owner: QC Agent**, Builder hanya *Run Only*).
-- `tools/telemetry_dashboard.py` — Skrip lokal 0-token untuk memantau konteks `Now` vs `Peak` → output ke `docs/telemetry_dashboard.html`.
+## 3. Workspace Folder Architecture
+- `docs/MASTER_BACKLOG.md` — Master plan, progress tracker, and Story Log (**Single Writer: Master Agent**).
+- `docs/INBOX_MASTER.md` — Cross-agent drop-box (**Append-Only** without reading its contents).
+- `docs/qc/` — Independent audit reports and checklists per work unit (**Owner: QC Agent**, no duplicate files during Re-Audit).
+- `tests/` *(for technical/data projects)* — Automated verification & regression scripts (**Owner: QC Agent**, Builder has *Run-Only* access).
+- `tools/telemetry_dashboard.py` — Zero-token local Python script monitoring active context `Now` vs `Peak` → outputs `docs/telemetry_dashboard.html`.
 
-## 4. Protokol Jalur Global & Master Agent (Multi-Agent Workspace)
-- **Catatan Lintas-Agent (Untuk Master Agent)**: Jika user meminta mencatat ide lintas-unit, *roadmap*, atau bahan dokumentasi akhir, **WAJIB** langsung *append* 1 baris (`Append: true`, **TANPA membaca isinya**) ke `docs/INBOX_MASTER.md` dengan format `- [YYYY-MM-DD | Unit/Konteks] Isi catatan`.
-- **Single Writer**: Hanya **Master Agent** yang mengelola & mengedit `docs/MASTER_BACKLOG.md`. Agent pekerja tidak perlu membacanya otomatis demi menjaga *context hygiene*.
-- **Batas *Maker–Checker***:
-  - **QC Agent**: Read-Only terhadap file produksi Builder (dilarang mengedit langsung).
-  - **Builder Agent**: Dilarang mengedit laporan `docs/qc/` maupun skrip uji `tests/` milik QC Agent.
+## 4. Multi-Agent Coordination & Maker–Checker Boundaries
+- **Cross-Agent Notes (For Master Agent)**: When the user asks to log a cross-unit idea, roadmap item, or presentation material, **IMMEDIATELY append 1 line** (`Append: true`, **WITHOUT reading the file**) to `docs/INBOX_MASTER.md` using the format `- [YYYY-MM-DD | Unit/Context] Concise note`.
+- **Single Writer**: Only the **Master Agent** manages and edits `docs/MASTER_BACKLOG.md`. Worker agents do not need to read it automatically in order to preserve context hygiene.
+- **Strict Maker–Checker Separation**:
+  - **QC Agent**: Read-Only on Builder production files (never edit them directly).
+  - **Builder Agent**: Never edit `docs/qc/` audit reports or `tests/` verification scripts owned by the QC Agent.

@@ -24,7 +24,7 @@ Core philosophy:
 ## Phase 1 — 4-Question Onboarding (Before Creating Any Files)
 
 Whenever activated in a new workspace, **DO NOT** create files immediately. Ask the user these 4 concise questions first:
-1. **Domain / Bidang Proyek**: What industry or domain is this project in? *(e.g., Software/Web, Data Analytics, Marketing, Finance, Product Research)*
+1. **Project Domain**: What industry or domain is this project in? *(e.g., Software/Web, Data Analytics, Marketing, Finance, Product Research)*
 2. **North Star & Deliverables**: What is the end goal and what final outputs must exist? *(e.g., web app, cleaned dataset + dashboard, campaign strategy, portfolio deck)*
 3. **Planned Team Scope**: Which roles should we plan in `MASTER_BACKLOG.md`? *(Default recommendation: Master + 1 Maker/Builder first; add Checker/QC and Storyteller/Docs Just-in-Time)*
 4. **Starting Materials**: Are there existing files, datasets, references, or constraints already in this folder?
@@ -33,7 +33,7 @@ Whenever activated in a new workspace, **DO NOT** create files immediately. Ask 
 
 ## Phase 2 — Preview & Scaffold Project Governance
 
-After the user answers Phase 1, present a clear **Preview Rancangan** of the files to be created and wait for explicit approval (`"gas eksekusi"` / `"simpan"`). Once approved:
+After the user answers Phase 1, present a clear **Design Preview** of the files to be created and wait for explicit approval (e.g., `"proceed"`, `"approve"`, `"create files"`). Once approved:
 
 1. Copy `./resources/AGENTS.md` to workspace root `AGENTS.md` (portable governance & industry-first mindset).
 2. Adapt `./resources/PROJECT_RULES.md` to workspace root `GEMINI.md` (tailored to the project's domain, folder architecture, and anti-skip gates).
@@ -57,10 +57,10 @@ When it is time to open a specialist room (**Maker/Builder**, **Checker/QC**, or
 ## Phase 4 — Context Hygiene & Zero-Token Monitoring
 
 - Remind the user they can check real-time `Now` vs `Peak` context across all rooms at **0 AI tokens** anytime by running:
-  ```powershell
+  ```bash
   python tools/telemetry_dashboard.py
   ```
 - Recommended `/compact` thresholds:
   - **Green (`< 250K Now`)**: Continue normally.
-  - **Yellow (`250K–380K Now`)**: Ideal time to run `/compact` right after a unit/milestone is saved to disk.
+  - **Amber (`250K–380K Now`)**: Ideal time to run `/compact` right after a unit/milestone is saved to disk.
   - **Red (`> 380K Now`)**: Run `/compact` before starting any new heavy task.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-Token Local Context Telemetry Dashboard (multi-agent-os v1.1)
+Zero-Token Local Context Telemetry Dashboard (multi-agent-os v1.2)
 Author: Bay Syawala - BayHub.id
 
 Usage (from any project root, 0 AI tokens):
@@ -14,7 +14,7 @@ import html
 import json
 import re
 import webbrowser
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 
@@ -30,7 +30,7 @@ def fmt_local(iso_str: str) -> str:
     if not iso_str:
         return ""
     try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00")) + timedelta(hours=7)
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00")).astimezone()
         return dt.strftime("%d %b %H:%M")
     except Exception:
         return iso_str[:16]
@@ -146,10 +146,10 @@ def parse_transcript(path: Path, proj_lower: str = ""):
 
 def health_badge(now_k: int):
     if now_k >= 380:
-        return ("WAJIB /COMPACT", "red", "#DC2626")
+        return ("COMPACT NOW", "red", "#DC2626")
     if now_k >= 250:
-        return ("SIAP /COMPACT", "amber", "#D97706")
-    return ("AMAN", "green", "#15803D")
+        return ("READY /COMPACT", "amber", "#D97706")
+    return ("HEALTHY", "green", "#15803D")
 
 
 def scan_rooms(brain_dir: Path, project_name: str, strict_map: dict, backlog_map: dict, include_all: bool):
@@ -233,7 +233,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
           <div class="bar-track"><div class="bar-fill" style="width:{pct_bar}%; background:{col};"></div></div>
           <div class="status-strip" style="background:{col};">{r['status_txt']}</div>
           <div class="agent-meta-rows">
-            <div class="meta-line"><span>Peak <strong>{r['peak_k']}K</strong></span><span>{r['turns_count']} chat</span></div>
+            <div class="meta-line"><span>Peak <strong>{r['peak_k']}K</strong></span><span>{r['turns_count']} turns</span></div>
             <div class="meta-line"><span>Compact {r['comp_cnt']}×</span><span>{html.escape(r['last_time'])}</span></div>
           </div>
         </div>"""
@@ -257,7 +257,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
     room_opts = "".join(f'<option value="{html.escape(r["label"])}">{html.escape(r["label"])} ({r["turns_count"]})</option>' for r in rooms)
 
     return f"""<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -321,32 +321,32 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
     <div class="kpi"><div class="kpi-lbl">Active Agent Rooms</div><div class="kpi-val">{len(rooms)}</div></div>
     <div class="kpi"><div class="kpi-lbl">Total User Turns</div><div class="kpi-val">{total_chats:,}</div></div>
     <div class="kpi"><div class="kpi-lbl">Accumulated Tokens</div><div class="kpi-val">{total_tokens_m:.1f}M</div></div>
-    <div class="kpi"><div class="kpi-lbl">Compact Alert (Siap / Wajib)</div><div class="kpi-val" style="color:{'#DC2626' if need_compact else ('#D97706' if ready_compact else '#15803D')};">{ready_compact} / {need_compact}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Compact Alert (Ready / Urgent)</div><div class="kpi-val" style="color:{'#DC2626' if need_compact else ('#D97706' if ready_compact else '#15803D')};">{ready_compact} / {need_compact}</div></div>
   </div>
 
   <div class="sec-title">
-    <span>Status Konteks Aktif per Agent Room</span>
+    <span>Active Context Status per Agent Room</span>
     <span class="legend">
-      <span class="pill-leg" style="background:#15803D;">&lt;250K AMAN</span>
-      <span class="pill-leg" style="background:#D97706;">250K–380K SIAP /COMPACT</span>
-      <span class="pill-leg" style="background:#DC2626;">&gt;380K WAJIB /COMPACT</span>
+      <span class="pill-leg" style="background:#15803D;">&lt;250K HEALTHY</span>
+      <span class="pill-leg" style="background:#D97706;">250K–380K READY /COMPACT</span>
+      <span class="pill-leg" style="background:#DC2626;">&gt;380K COMPACT NOW</span>
     </span>
   </div>
-  <div class="agent-grid">{cards_html or '<div class="agent-card">Belum ada log room yang cocok. Jalankan dengan --all untuk melihat semua room lokal.</div>'}</div>
+  <div class="agent-grid">{cards_html or '<div class="agent-card">No matching room logs found yet. Run with --all to inspect all local Antigravity rooms.</div>'}</div>
 
   <div class="sec-title">
-    <span>Context Tracker (Klik Header Kolom untuk Sort ▲ / ▼)</span>
+    <span>Context Tracker (Click Column Headers to Sort ▲ / ▼)</span>
   </div>
   <div class="controls">
-    <select id="fRoom"><option value="ALL">Semua Room ({len(all_rows)})</option>{room_opts}</select>
+    <select id="fRoom"><option value="ALL">All Rooms ({len(all_rows)})</option>{room_opts}</select>
     <select id="fCat">
-      <option value="all">Semua Kategori Beban</option>
-      <option value="heavy">Boros (Delta ≥ 10K)</option>
-      <option value="med">Sedang (4K – 10K)</option>
-      <option value="light">Ringan (&lt; 4K)</option>
+      <option value="all">All Load Categories</option>
+      <option value="heavy">Heavy (Delta ≥ 10K)</option>
+      <option value="med">Medium (4K – 10K)</option>
+      <option value="light">Light (&lt; 4K)</option>
       <option value="compact">Compaction (⚡)</option>
     </select>
-    <input id="fSearch" type="text" placeholder="Cari isi chat atau nama room..." />
+    <input id="fSearch" type="text" placeholder="Search prompt text or room name..." />
     <button class="btn-rst" id="btnReset">RESET</button>
   </div>
   <div class="summary-line" id="sumLine"></div>
@@ -364,10 +364,10 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
         <tr>
           <th data-sort="room">Room <span class="ic">↕</span></th>
           <th data-sort="turn"># <span class="ic">↕</span></th>
-          <th data-sort="time_iso">Waktu <span class="ic">▼</span></th>
-          <th>Isi Obrolan</th>
+          <th data-sort="time_iso">Time <span class="ic">▼</span></th>
+          <th>Prompt</th>
           <th data-sort="delta" class="num">Delta <span class="ic">↕</span></th>
-          <th data-sort="total" class="num">Total Konteks <span class="ic">↕</span></th>
+          <th data-sort="total" class="num">Total Context <span class="ic">↕</span></th>
         </tr>
       </thead>
       <tbody id="tb"></tbody>
@@ -418,7 +418,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
     }});
 
     const shown = list.slice(0, 350);
-    sumLine.textContent = `Menampilkan ${{shown.length}} dari ${{list.length}} giliran cocok (Total ${{ROWS.length}} giliran) · Sort: ${{sortKey}} (${{sortDir.toUpperCase()}})`;
+    sumLine.textContent = `Showing ${{shown.length}} of ${{list.length}} matching turns (Total ${{ROWS.length}} turns) · Sort: ${{sortKey}} (${{sortDir.toUpperCase()}})`;
 
     tb.innerHTML = shown.map(r => `<tr>
       <td style="font-family:Consolas,monospace;font-size:11px;font-weight:700;white-space:nowrap;">${{esc(r.room)}}</td>
@@ -427,7 +427,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
       <td>${{esc(r.prompt)}}${{r.comp ? ` <span style="background:#15803D;color:#FFF;font-family:Consolas,monospace;font-size:10px;padding:1px 5px;font-weight:700;">COMPACT${{r.reset_from ? ' · reset ' + r.reset_from + 'K' : ''}}</span>` : ''}}</td>
       <td class="num" style="font-weight:700;color:${{r.delta >= 10000 ? '#DC2626' : (r.delta >= 4000 ? '#D97706' : '#141413')}};">+${{r.delta.toLocaleString()}}</td>
       <td class="num">${{r.total.toLocaleString()}} (${{(r.total/1000).toFixed(1)}}K)</td>
-    </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#6B675E;">Tidak ada data yang cocok.</td></tr>';
+    </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#6B675E;">No matching turns found.</td></tr>';
   }}
 
   ths.forEach(th => th.addEventListener("click", () => {{
@@ -476,9 +476,9 @@ def main():
 
     print("========== TELEMETRY DASHBOARD (0 TOKEN) ==========")
     print(f"Project : {project_name}")
-    print(f"Rooms   : {len(rooms)} room terdeteksi ({scope_label})")
+    print(f"Rooms   : {len(rooms)} rooms detected ({scope_label})")
     for r in rooms:
-        print(f"  - {r['label']:26s} | Now: {r['now_k']:3d}K | Peak: {r['peak_k']:3d}K | Chat: {r['turns_count']:3d} | {r['status_txt']}")
+        print(f"  - {r['label']:26s} | Now: {r['now_k']:3d}K | Peak: {r['peak_k']:3d}K | Turns: {r['turns_count']:3d} | {r['status_txt']}")
     print(f"Output  : {out_path.resolve()}")
 
     if not args.no_open:

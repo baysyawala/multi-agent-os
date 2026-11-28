@@ -1,23 +1,23 @@
-# Panduan Desain Presentasi Anti-Slop (*Swiss Editorial Standard*)
+# Anti-Slop Presentation Design Guide (*Swiss Editorial Standard*)
 
-Gunakan panduan ini setiap kali **Master Agent** atau **Docs & Presentation Agent** membuat *HTML Slide Deck*, laporan eksekutif, atau artefak visual agar hasilnya terasa seperti karya desainer manusia — **bukan template AI generik**.
-
----
-
-## 1. Apa yang WAJIB Dihindari (*AI Slop Clichés*)
-- **Dilarang**: Gradasi ungu-biru-pink neon ala SaaS generik, *glowing orbs*, atau *glassmorphism* berlebihan di setiap kotak.
-- **Dilarang**: *Cardocalypse* — membungkus setiap potongan teks dalam kartu membulat putih/abu identik dengan bayangan lembut (*drop-shadow*).
-- **Dilarang**: Semua judul rata tengah (*centered everything*) dengan ikon emoji acak di setiap sub-judul.
-- **Dilarang**: Bahasa *marketing buzzword* kosong (*"Unleash the power of next-gen..."*, *"Seamlessly elevate..."*). Gunakan bahasa langsung, faktual, dan berbasis angka nyata.
+Follow this guide whenever the **Master Agent** or **Docs & Presentation Agent** builds an interactive HTML slide deck, executive report, or visual artifact so the result feels human-designed—**not generic AI boilerplate**.
 
 ---
 
-## 2. Prinsip Desain Anti-Slop yang Diterapkan
-1. **Palet Terkendali & Kontras Tajam**:
-   - Referensi cetak editorial / monograf arsitektur: kertas hangat (`#F5F2EB`) + tinta karbon (`#141413`) + garis teknis halus (`#CFC9BC`) + **1 warna aksen sinyal utama** (mis. *Vermilion* `#C23B22` atau *Deep Navy* `#1B365D`).
-2. **Tipografi Berkarakter (Hindari *Inter* Polos)**:
-   - Padukan **Serif editorial** (`Georgia` / `Cambria`) untuk judul rata kiri berskala tegas dengan **Monospace** (`Consolas` / `Cascadia Code`) untuk kode dokumen (`SPEC // 01`), nama file, angka metrik, dan tag status.
-3. **Tata Letak Berbasis Garis & Asimetri**:
-   - Pisahkan informasi memakai garis horizontal/vertikal (*Swiss rules*), grid asimetris (`1.4fr 1fr`), tipografi angka besar, dan ruang napas (*negative space*) yang lega.
-4. **Diagram SVG Arsitektural & Siap Cetak PDF**:
-   - Gunakan SVG vektor tajam dengan panah lurus tanpa garis silang, navigasi keyboard (`← / →`), serta `@media print` agar 1 klik langsung bisa di-export ke PDF lanskap.
+## 1. What to STRICTLY Avoid (*AI Slop Clichés*)
+- **No** generic purple-blue-pink SaaS gradients, glowing orbs, or excessive glassmorphism on every box.
+- **No** *Cardocalypse*—wrapping every snippet of text in identical rounded white cards with soft drop shadows.
+- **No** centered-everything layouts with random decorative emojis on every heading.
+- **No** empty marketing buzzwords (*"Unleash the power of next-gen..."*, *"Seamlessly elevate..."*). Use direct, factual language backed by real numbers.
+
+---
+
+## 2. Anti-Slop Design Principles
+1. **Restrained Palette & High Contrast**:
+   - Draw from editorial print and architectural monographs: warm archival paper (`#F5F2EB`) + carbon ink (`#141413`) + fine technical rules (`#CFC9BC`) + **1 primary signal accent** (e.g., *Vermilion* `#C23B22` or *Deep Navy* `#1B365D`).
+2. **Intentional Typography (Skip Plain Default *Inter*)**:
+   - Pair an **editorial Serif** (`Georgia` / `Cambria`) for bold left-aligned headlines with **Monospace** (`Consolas` / `Cascadia Code`) for spec tags (`SPEC // 01`), file paths, numeric metrics, and status labels.
+3. **Rule-Driven & Asymmetric Layouts**:
+   - Separate sections with crisp horizontal/vertical rules (*Swiss grid*), asymmetric columns (`1.4fr 1fr`), oversized typographic metrics, and generous negative space.
+4. **Architectural SVG Diagrams & Print-Ready PDF**:
+   - Use sharp vector SVGs with clean orthogonal arrows (no crossing lines), keyboard navigation (`← / →`), and `@media print` styling for 1-click landscape PDF export.

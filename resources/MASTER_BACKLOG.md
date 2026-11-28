@@ -1,45 +1,45 @@
-# Master Backlog, Roadmap & Story Log — <NAMA PROYEK>
+# Master Backlog, Roadmap & Story Log — <PROJECT NAME>
 
-> **Pengelola Eksklusif (*Single Writer*)**: **Master Agent**.  
-> **Fungsi Ganda**:
-> 1. **Kompas Pengembangan & *Parking Lot*** lintas agent.
-> 2. **Sumber Cerita (*Story Material*)** untuk **Storyteller / Docs Agent** saat menyusun dokumentasi akhir & presentasi.
+> **Exclusive Maintainer (Single Writer)**: **Master Agent**.  
+> **Dual Purpose**:
+> 1. **Development Compass & Parking Lot** across all specialist agents.
+> 2. **Story Material** for the **Storyteller / Docs Agent** when building final documentation and presentations.
 >
-> **Aturan Akses**: Agent pekerja **TIDAK perlu membaca file ini secara otomatis** demi menjaga *context hygiene*.
+> **Access Rule**: Worker agents **DO NOT need to read this file automatically** to preserve context hygiene.
 
 ---
 
-## 1. Arsitektur Tim Agent *(Just-in-Time Spawning)*
+## 1. Agent Team Architecture *(Just-in-Time Spawning)*
 
-| Nama Resmi Agent | Peran Universal | Status Room | Fokus Utama & Batasan Akses |
+| Official Agent Name | Universal Role | Room Status | Primary Focus & Access Boundaries |
 | :--- | :--- | :---: | :--- |
-| **Master Agent** | *Architect / PM* | ✅ Aktif | Single Writer `MASTER_BACKLOG.md`, olah `INBOX_MASTER.md`, spawn room via `CreateConversation`, jaga standar industri |
-| **Builder Agent 1** | *Maker / Execution* | ⏳ Direncanakan | Eksekusi bertahap unit kerja utama · Dilarang edit `docs/qc/`, `tests/`, & `MASTER_BACKLOG.md` |
-| **QC & Audit Agent** | *Checker (Read-Only)* | ⏳ Menunggu Output #1 | Audit independen + checklist di `docs/qc/` · Dilarang edit file produksi Builder |
-| **Docs & Presentation Agent** | *Storyteller (Read-Only)* | ⏳ Menunggu Proyek Matang | Read-Only seluruh artefak → susun laporan akhir & deck Anti-Slop |
+| **Master Agent** | *Architect / PM* | ✅ Active | Single Writer for `MASTER_BACKLOG.md`, processes `INBOX_MASTER.md`, spawns rooms via `CreateConversation`, enforces industry standards |
+| **Builder Agent 1** | *Maker / Execution* | ⏳ Planned | Step-by-step execution of core work units · Read-Only on `docs/qc/`, `tests/`, & `MASTER_BACKLOG.md` |
+| **QC & Audit Agent** | *Checker (Read-Only)* | ⏳ Waiting for Output #1 | Independent audit + checklists in `docs/qc/` · Read-Only on Builder production files |
+| **Docs & Presentation Agent** | *Storyteller (Read-Only)* | ⏳ Waiting for Mature Outputs | Read-Only across verified artifacts → synthesizes final report & Anti-Slop presentation deck |
 
 ---
 
-## 2. Peta Progres Unit Kerja / Deliverable
+## 2. Work Unit / Deliverable Progress Map
 
-| # | Unit Kerja / Modul | Owner | Status Build | Status QC | Catatan / Bukti Output |
+| # | Work Unit / Module | Owner | Build Status | QC Status | Notes / Output Evidence |
 | :-: | :--- | :---: | :---: | :---: | :--- |
-| 1 | `<Unit #1>` | Builder 1 | ⏳ Rencana | ⏳ Belum | — |
+| 1 | `<Unit #1>` | Builder 1 | ⏳ Planned | ⏳ Pending | — |
 
 ---
 
-## 3. Daftar Reminder & *Parking Lot* (Dari `docs/INBOX_MASTER.md`)
+## 3. Reminders & Parking Lot *(From `docs/INBOX_MASTER.md`)*
 
-| ID | Sumber | Topik / Ide | Dampak & Rencana Tindak Lanjut | Status |
+| ID | Source | Topic / Idea | Impact & Next Action | Status |
 | :---: | :---: | :--- | :--- | :---: |
-| **REM-01** | — | *(Belum ada)* | — | — |
+| **REM-01** | — | *(None yet)* | — | — |
 
 ---
 
-## 4. *Story & Learning Log* *(Bahan Presentasi Docs Agent)*
-- *(Catat temuan anomali nyata, keputusan arsitektur, & lesson learned penting di sini)*
+## 4. Story & Learning Log *(Presentation Material for Docs Agent)*
+- *(Record real anomalies caught, architectural decisions, and key lessons learned here)*
 
 ---
 
-## 5. Log Sinkronisasi Master Agent
-- **YYYY-MM-DD**: Inisialisasi workspace menggunakan `multi-agent-os`.
+## 5. Master Agent Sync Log
+- **YYYY-MM-DD**: Initialized workspace using `multi-agent-os`.
