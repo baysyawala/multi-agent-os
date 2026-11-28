@@ -171,7 +171,11 @@ def scan_rooms(brain_dir: Path, project_name: str, strict_map: dict, backlog_map
         if not include_all and not use_strict and proj_lower and not matched_ws:
             continue
 
-        now_tok = turns[-1]["total_ctx"]
+        last_turn = turns[-1]
+        just_compacted = bool(last_turn["compacted"]) and (
+            last_turn["prompt"].strip().lower().startswith("/compact") or last_turn.get("reset_from", 0) == 0
+        )
+        now_tok = 0 if just_compacted else last_turn["total_ctx"]
         peak_tok = max(t["total_ctx"] for t in turns)
         comp_cnt = sum(1 for t in turns if t["compacted"] or t["delta_ctx"] < -50000)
         sum_ctx = sum(t["total_ctx"] for t in turns)
@@ -216,7 +220,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
     cards_html = ""
     for r in rooms:
         col = r["status_hex"]
-        pct_bar = min(100, max(3, round(r["now_k"] / 500 * 100)))
+        pct_bar = 0 if r["now_k"] == 0 else min(100, max(3, round(r["now_k"] / 500 * 100)))
         tot_str = fmt_total(r["sum_ctx"] + r["sum_out"])
         cards_html += f"""
         <div class="agent-card" style="border-top: 4px solid {col};">
