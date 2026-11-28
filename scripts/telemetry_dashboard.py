@@ -131,7 +131,14 @@ def parse_transcript(path: Path, proj_lower: str = ""):
     for t in turns:
         if t["total_ctx"] == 0:
             t["total_ctx"] = prev
-        t["delta_ctx"] = t["total_ctx"] - prev if prev > 0 else t["total_ctx"]
+        if prev > 0 and t["total_ctx"] < prev - 50000:
+            t["compacted"] = True
+            t["reset_from"] = round(prev / 1000)
+            t["delta_ctx"] = t["total_ctx"]
+        else:
+            t["reset_from"] = 0
+            raw_delta = t["total_ctx"] - prev if prev > 0 else t["total_ctx"]
+            t["delta_ctx"] = max(0, raw_delta)
         prev = t["total_ctx"]
 
     return turns, matched_ws
@@ -203,20 +210,28 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
     need_compact = sum(1 for r in rooms if r["now_k"] >= 380)
     ready_compact = sum(1 for r in rooms if 250 <= r["now_k"] < 380)
 
+    def fmt_total(n: int) -> str:
+        return f"{n / 1_000_000:.1f}M" if n >= 1_000_000 else f"{round(n / 1000)}K"
+
     cards_html = ""
     for r in rooms:
         col = r["status_hex"]
         pct_bar = min(100, max(3, round(r["now_k"] / 500 * 100)))
+        tot_str = fmt_total(r["sum_ctx"] + r["sum_out"])
         cards_html += f"""
         <div class="agent-card" style="border-top: 4px solid {col};">
-          <div class="agent-head">
-            <span class="agent-name" title="{html.escape(r['uuid'])}">{html.escape(r['label'])}</span>
-            <span class="badge" style="background:{col}; color:#FFFFFF; border-color:{col};">{r['status_txt']}</span>
+          <div class="agent-name" title="{html.escape(r['uuid'])}">{html.escape(r['label'])}</div>
+          <div class="agent-id">{html.escape(r['uuid'])}</div>
+          <div class="agent-nums">
+            <div><div class="agent-now" style="color:{col};">{r['now_k']}K</div><div class="num-lbl">NOW</div></div>
+            <div style="text-align:right;"><div class="agent-tot">{tot_str}</div><div class="num-lbl">TOTAL</div></div>
           </div>
-          <div class="agent-now" style="color:{col};">{r['now_k']}K <span class="unit">Now / 500K</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:{pct_bar}%; background:{col};"></div></div>
-          <div class="agent-meta">Peak <strong>{r['peak_k']}K</strong> · {r['turns_count']} chat · Compact {r['comp_cnt']}×</div>
-          <div class="agent-id">UUID: {r['short_id']}… · Last: {html.escape(r['last_time'])}</div>
+          <div class="status-strip" style="background:{col};">{r['status_txt']}</div>
+          <div class="agent-meta-rows">
+            <div class="meta-line"><span>Peak <strong>{r['peak_k']}K</strong></span><span>{r['turns_count']} chat</span></div>
+            <div class="meta-line"><span>Compact {r['comp_cnt']}×</span><span>{html.escape(r['last_time'])}</span></div>
+          </div>
         </div>"""
 
     all_rows = []
@@ -230,7 +245,8 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
                 "prompt": t["prompt"],
                 "delta": t["delta_ctx"],
                 "total": t["total_ctx"],
-                "comp": t["compacted"] or t["delta_ctx"] < -50000,
+                "comp": t["compacted"],
+                "reset_from": t.get("reset_from", 0),
             })
 
     rows_json = json.dumps(all_rows, ensure_ascii=False)
@@ -257,17 +273,19 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   .sec-title {{ font-family: Consolas, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; border-bottom: 1.5px solid #141413; padding-bottom: 6px; margin: 24px 0 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }}
   .legend {{ display: flex; gap: 8px; flex-wrap: wrap; }}
   .pill-leg {{ font-family: Consolas, monospace; font-size: 10px; font-weight: 700; padding: 2px 7px; color: #FFF; }}
-  .agent-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }}
-  .agent-card {{ background: #FFFDF8; border: 1px solid #CFC9BC; padding: 14px; }}
-  .agent-head {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }}
-  .agent-name {{ font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-  .badge {{ font-family: Consolas, monospace; font-size: 9.5px; font-weight: 700; padding: 3px 7px; border: 1px solid; white-space: nowrap; letter-spacing: 0.03em; }}
-  .agent-now {{ font-family: Consolas, monospace; font-size: 25px; font-weight: 700; line-height: 1.1; }}
-  .agent-now .unit {{ font-size: 11px; font-weight: 500; color: #6B675E; }}
-  .bar-track {{ width: 100%; height: 6px; background: #E5E0D5; margin: 8px 0; overflow: hidden; }}
+  .agent-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }}
+  .agent-card {{ background: #FFFDF8; border: 1px solid #CFC9BC; padding: 14px; display: flex; flex-direction: column; }}
+  .agent-name {{ font-weight: 700; font-size: 13.5px; line-height: 1.25; color: #141413; }}
+  .agent-id {{ font-family: Consolas, monospace; font-size: 9px; color: #7A766D; margin-top: 3px; margin-bottom: 10px; word-break: break-all; line-height: 1.3; user-select: all; }}
+  .agent-nums {{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }}
+  .agent-now {{ font-family: Consolas, monospace; font-size: 23px; font-weight: 700; line-height: 1.05; }}
+  .agent-tot {{ font-family: Consolas, monospace; font-size: 23px; font-weight: 700; line-height: 1.05; color: #141413; opacity: 0.38; }}
+  .num-lbl {{ font-family: Consolas, monospace; font-size: 9.5px; letter-spacing: 0.08em; color: #7A766D; margin-top: 2px; }}
+  .bar-track {{ width: 100%; height: 6px; background: #E5E0D5; margin: 7px 0 8px; overflow: hidden; }}
   .bar-fill {{ height: 100%; }}
-  .agent-meta {{ font-family: Consolas, monospace; font-size: 11.5px; color: #3D3B36; }}
-  .agent-id {{ font-family: Consolas, monospace; font-size: 10px; color: #7A766D; margin-top: 4px; }}
+  .status-strip {{ font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #FFFFFF; text-align: center; padding: 4px 6px; letter-spacing: 0.06em; margin-bottom: 10px; }}
+  .agent-meta-rows {{ border-top: 1px solid #E5E0D5; padding-top: 8px; margin-top: auto; display: flex; flex-direction: column; gap: 3px; }}
+  .meta-line {{ display: flex; justify-content: space-between; font-family: Consolas, monospace; font-size: 11px; color: #4A4843; white-space: nowrap; }}
   .controls {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }}
   select, input, .btn-rst {{ font-family: Consolas, monospace; font-size: 12px; padding: 6px 10px; background: #FFFDF8; border: 1px solid #B8B2A4; color: #141413; }}
   input {{ flex: 1; min-width: 200px; }}
@@ -275,11 +293,11 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   .btn-rst:hover {{ background: #141413; color: #F5F2EB; border-color: #141413; }}
   .summary-line {{ font-family: Consolas, monospace; font-size: 11px; color: #5A5750; margin-bottom: 8px; }}
   .tbl-wrap {{ max-height: 500px; overflow: auto; border: 1px solid #CFC9BC; background: #FFFDF8; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 12px; }}
-  th {{ position: sticky; top: 0; background: #ECE8DD; font-family: Consolas, monospace; font-size: 10.5px; text-transform: uppercase; text-align: left; padding: 9px 10px; border-bottom: 1.5px solid #141413; cursor: pointer; user-select: none; white-space: nowrap; }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }}
+  th {{ position: sticky; top: 0; background: #ECE8DD; font-family: Consolas, monospace; font-size: 10.5px; text-transform: uppercase; text-align: left; padding: 9px 10px; border-bottom: 1.5px solid #141413; cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; }}
   th:hover {{ background: #E0DACB; }}
   th .ic {{ color: #DC2626; margin-left: 4px; }}
-  td {{ padding: 7px 10px; border-bottom: 1px solid #E2DDD1; vertical-align: top; }}
+  td {{ padding: 7px 10px; border-bottom: 1px solid #E2DDD1; vertical-align: top; overflow: hidden; text-overflow: ellipsis; }}
   tr:hover td {{ background: #F9F6EE; }}
   .num {{ font-family: Consolas, monospace; text-align: right; white-space: nowrap; }}
   .foot {{ margin-top: 22px; padding-top: 10px; border-top: 1px solid #CFC9BC; font-family: Consolas, monospace; font-size: 10.5px; color: #6B675E; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }}
@@ -330,13 +348,21 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   <div class="summary-line" id="sumLine"></div>
   <div class="tbl-wrap">
     <table>
+      <colgroup>
+        <col style="width: 195px;" />
+        <col style="width: 56px;" />
+        <col style="width: 110px;" />
+        <col />
+        <col style="width: 100px;" />
+        <col style="width: 155px;" />
+      </colgroup>
       <thead>
         <tr>
           <th data-sort="room">Room <span class="ic">↕</span></th>
           <th data-sort="turn"># <span class="ic">↕</span></th>
-          <th data-sort="time_iso">Waktu <span class="ic">↕</span></th>
+          <th data-sort="time_iso">Waktu <span class="ic">▼</span></th>
           <th>Isi Obrolan</th>
-          <th data-sort="delta" class="num">Delta <span class="ic">▼</span></th>
+          <th data-sort="delta" class="num">Delta <span class="ic">↕</span></th>
           <th data-sort="total" class="num">Total Konteks <span class="ic">↕</span></th>
         </tr>
       </thead>
@@ -359,7 +385,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   const tb = document.getElementById("tb");
   const ths = Array.from(document.querySelectorAll("th[data-sort]"));
 
-  let sortKey = "delta";
+  let sortKey = "time_iso";
   let sortDir = "desc";
 
   function esc(s) {{ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }}
@@ -394,8 +420,8 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
       <td style="font-family:Consolas,monospace;font-size:11px;font-weight:700;white-space:nowrap;">${{esc(r.room)}}</td>
       <td style="font-family:Consolas,monospace;color:#6B675E;">#${{r.turn}}</td>
       <td style="font-family:Consolas,monospace;color:#6B675E;white-space:nowrap;">${{esc(r.time)}}</td>
-      <td>${{esc(r.prompt)}}${{r.comp ? ' <span style="background:#15803D;color:#FFF;font-family:Consolas,monospace;font-size:10px;padding:1px 5px;font-weight:700;">COMPACT</span>' : ''}}</td>
-      <td class="num" style="font-weight:700;color:${{r.comp ? '#15803D' : (r.delta >= 10000 ? '#DC2626' : (r.delta >= 4000 ? '#D97706' : '#141413'))}};">${{r.delta >= 0 ? '+' : ''}}${{r.delta.toLocaleString()}}</td>
+      <td>${{esc(r.prompt)}}${{r.comp ? ` <span style="background:#15803D;color:#FFF;font-family:Consolas,monospace;font-size:10px;padding:1px 5px;font-weight:700;">COMPACT${{r.reset_from ? ' · reset ' + r.reset_from + 'K' : ''}}</span>` : ''}}</td>
+      <td class="num" style="font-weight:700;color:${{r.delta >= 10000 ? '#DC2626' : (r.delta >= 4000 ? '#D97706' : '#141413')}};">+${{r.delta.toLocaleString()}}</td>
       <td class="num">${{r.total.toLocaleString()}} (${{(r.total/1000).toFixed(1)}}K)</td>
     </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#6B675E;">Tidak ada data yang cocok.</td></tr>';
   }}
@@ -409,7 +435,7 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   fRoom.addEventListener("change", render);
   fCat.addEventListener("change", render);
   fSearch.addEventListener("input", render);
-  btnReset.addEventListener("click", () => {{ fRoom.value = "ALL"; fCat.value = "all"; fSearch.value = ""; sortKey = "delta"; sortDir = "desc"; render(); }});
+  btnReset.addEventListener("click", () => {{ fRoom.value = "ALL"; fCat.value = "all"; fSearch.value = ""; sortKey = "time_iso"; sortDir = "desc"; render(); }});
   render();
 </script>
 </body>
