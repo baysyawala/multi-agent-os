@@ -40,17 +40,19 @@ After the user answers Phase 1, present a clear **Design Preview** of the files 
 3. Adapt `./resources/MASTER_BACKLOG.md` → `docs/MASTER_BACKLOG.md` (Single Writer: Master Agent).
 4. Copy `./resources/INBOX_MASTER.md` → `docs/INBOX_MASTER.md` (Append-Only Drop-Box for worker agents).
 5. Copy `./scripts/telemetry_dashboard.py` → `tools/telemetry_dashboard.py` (0-token local context monitor generating `docs/telemetry_dashboard.html`).
-6. Create `docs/qc/` directory placeholder when QC phase begins.
+6. Copy `./resources/telemetry_rooms.json` → `tools/telemetry_rooms.json` and immediately populate it with the current Master Agent's conversation UUID (`"<master-uuid>": "Master Agent"`) so local telemetry stays strictly scoped to this project from day one.
+7. Create `docs/qc/` directory placeholder when QC phase begins.
 
 ---
 
-## Phase 3 — Just-in-Time Room Spawning (`CreateConversation`)
+## Phase 3 — Just-in-Time Room Spawning & Direct Peer Dispatch
 
 When it is time to open a specialist room (**Maker/Builder**, **Checker/QC**, or **Storyteller/Docs**):
 1. Read `./references/role_blueprints.md` (and `./references/qc_protocol.md` for QC, or `./references/antislop_deck_guide.md` for Docs).
 2. Draft the tailored initial brief and show a **preview** to the user.
 3. Upon explicit user approval, create the room automatically via Antigravity `ConversationService/CreateConversation` (see the built-in `conversations` skill) in the active `projectId`.
-4. Log the new room link (`conversation://<id>`) in `docs/MASTER_BACKLOG.md`.
+4. Immediately register the new room in **both** `docs/MASTER_BACKLOG.md` (`conversation://<id>`) and `tools/telemetry_rooms.json` (`"<new-uuid>": "<Role Name>"`).
+5. **Direct Peer-to-Peer Dispatch (`send_message`)**: For follow-up tasks, revisions, or handoffs to existing rooms, present a brief preview to the user first; once the user explicitly approves, dispatch the instruction directly via `send_message(Recipient="<room-uuid>", Message="<brief>")` using the UUID stored in `tools/telemetry_rooms.json` (eliminating manual copy-paste between rooms). Only fall back to copy-paste briefs if the host environment does not support peer `send_message`.
 
 ---
 

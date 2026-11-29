@@ -5,17 +5,46 @@ Author: Bay Syawala - BayHub.id
 
 Usage (from any project root, 0 AI tokens):
     python tools/telemetry_dashboard.py
+    python tools/telemetry_dashboard.py --serve
     python tools/telemetry_dashboard.py --all
     python tools/telemetry_dashboard.py --out docs/telemetry_dashboard.html --no-open
 """
 
 import argparse
 import html
+import http.server
 import json
 import re
+import socketserver
+import urllib.parse
 import webbrowser
 from datetime import datetime
 from pathlib import Path
+
+
+def detect_project_root() -> Path:
+    """Resolve project root reliably whether run from root, tools/, or directly from global skill."""
+    cwd = Path.cwd().resolve()
+    script_dir = Path(__file__).resolve().parent
+    # Case 1: Running project-local tools/telemetry_dashboard.py from inside tools/
+    if script_dir == cwd and cwd.name.lower() == "tools":
+        return cwd.parent
+    # Case 2: Running project-local tools/telemetry_dashboard.py from anywhere
+    if script_dir.name.lower() == "tools" and script_dir.parent != Path.home():
+        return script_dir.parent
+    # Case 3: Running global skill script directly from inside a project's tools/ folder
+    if cwd.name.lower() == "tools" and (cwd / "telemetry_dashboard.py").exists():
+        return cwd.parent
+    return cwd
+
+
+def build_workspace_needles(project_root: Path) -> list:
+    """Build normalized full-path match needles so generic folder names never match other projects."""
+    p_fwd = str(project_root.resolve()).replace("\\", "/").lower()
+    p_bs = p_fwd.replace("/", "\\")
+    p_esc = p_fwd.replace("/", "\\\\")
+    p_uri = urllib.parse.quote(p_fwd, safe="/:").lower()
+    return list(dict.fromkeys([p_fwd, p_bs, p_esc, p_uri]))
 
 
 def clean_prompt(raw: str) -> str:
@@ -78,7 +107,7 @@ def infer_room_label(uuid_str: str, turns: list, strict_map: dict, backlog_map: 
     return f"Room {uuid_str[:8]}"
 
 
-def parse_transcript(path: Path, proj_lower: str = ""):
+def parse_transcript(path: Path, ws_needles: list = None):
     turns, cur = [], None
     matched_ws = False
     try:
@@ -87,8 +116,10 @@ def parse_transcript(path: Path, proj_lower: str = ""):
                 line = line.strip()
                 if not line:
                     continue
-                if proj_lower and not matched_ws and proj_lower in line.lower():
-                    matched_ws = True
+                if ws_needles and not matched_ws:
+                    low_line = line.lower()
+                    if any(n in low_line for n in ws_needles):
+                        matched_ws = True
                 try:
                     obj = json.loads(line)
                 except Exception:
@@ -152,12 +183,11 @@ def health_badge(now_k: int):
     return ("HEALTHY", "green", "#15803D")
 
 
-def scan_rooms(brain_dir: Path, project_name: str, strict_map: dict, backlog_map: dict, include_all: bool):
+def scan_rooms(brain_dir: Path, ws_needles: list, strict_map: dict, backlog_map: dict, include_all: bool):
     rooms = []
     if not brain_dir.exists():
         return rooms
 
-    proj_lower = project_name.lower()
     use_strict = bool(strict_map) and not include_all
 
     for log_file in sorted(brain_dir.glob("*/.system_generated/logs/transcript.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True):
@@ -165,10 +195,10 @@ def scan_rooms(brain_dir: Path, project_name: str, strict_map: dict, backlog_map
         if use_strict and uuid_str not in strict_map:
             continue
 
-        turns, matched_ws = parse_transcript(log_file, proj_lower)
+        turns, matched_ws = parse_transcript(log_file, ws_needles)
         if not turns:
             continue
-        if not include_all and not use_strict and proj_lower and not matched_ws:
+        if not include_all and not use_strict and ws_needles and not matched_ws:
             continue
 
         last_turn = turns[-1]
@@ -207,8 +237,8 @@ def scan_rooms(brain_dir: Path, project_name: str, strict_map: dict, backlog_map
     return rooms
 
 
-def build_html(rooms: list, project_name: str, scope_label: str) -> str:
-    now_str = datetime.now().strftime("%d %b %Y %H:%M")
+def build_html(rooms: list, project_name: str, scope_label: str, live_mode: bool = False) -> str:
+    now_str = datetime.now().strftime("%d %b %Y %H:%M:%S" if live_mode else "%d %b %Y %H:%M")
     total_chats = sum(r["turns_count"] for r in rooms)
     total_tokens_m = sum(r["sum_ctx"] + r["sum_out"] for r in rooms) / 1_000_000
     need_compact = sum(1 for r in rooms if r["now_k"] >= 380)
@@ -291,8 +321,8 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   .agent-meta-rows {{ border-top: 1px solid #E5E0D5; padding-top: 8px; margin-top: auto; display: flex; flex-direction: column; gap: 3px; }}
   .meta-line {{ display: flex; justify-content: space-between; font-family: Consolas, monospace; font-size: 11px; color: #4A4843; white-space: nowrap; }}
   .controls {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }}
-  select, input, .btn-rst {{ font-family: Consolas, monospace; font-size: 12px; padding: 6px 10px; background: #FFFDF8; border: 1px solid #B8B2A4; color: #141413; }}
-  input {{ flex: 1; min-width: 200px; }}
+  .controls select, .controls input[type="text"], .btn-rst {{ font-family: Consolas, monospace; font-size: 12px; padding: 6px 10px; background: #FFFDF8; border: 1px solid #B8B2A4; color: #141413; }}
+  .controls input[type="text"] {{ flex: 1; min-width: 200px; }}
   .btn-rst {{ cursor: pointer; font-weight: 700; background: #ECE8DD; }}
   .btn-rst:hover {{ background: #141413; color: #F5F2EB; border-color: #141413; }}
   .summary-line {{ font-family: Consolas, monospace; font-size: 11px; color: #5A5750; margin-bottom: 8px; }}
@@ -305,6 +335,10 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   tr:hover td {{ background: #F9F6EE; }}
   .num {{ font-family: Consolas, monospace; text-align: right; white-space: nowrap; }}
   .foot {{ margin-top: 22px; padding-top: 10px; border-top: 1px solid #CFC9BC; font-family: Consolas, monospace; font-size: 10.5px; color: #6B675E; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }}
+  .live-bar {{ display: flex; align-items: center; gap: 10px; margin-top: 6px; justify-content: flex-end; }}
+  .btn-ref {{ background: #141413; color: #F5F2EB; border: none; padding: 5px 12px; font-family: Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; }}
+  .btn-ref:hover {{ background: #DC2626; }}
+  .auto-lbl {{ font-family: Consolas, monospace; font-size: 11px; color: #6B675E; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }}
 </style>
 </head>
 <body>
@@ -314,7 +348,10 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
       <div class="kicker">MULTI-AGENT-OS · ZERO-TOKEN LOCAL TELEMETRY</div>
       <h1>{html.escape(project_name)}</h1>
     </div>
-    <div class="meta">Scope: {html.escape(scope_label)} · Generated: {now_str}</div>
+    <div style="text-align:right;">
+      <div class="meta">Scope: {html.escape(scope_label)} · Generated: {now_str}</div>
+      {('<div class="live-bar"><label class="auto-lbl"><input type="checkbox" id="autoRef" /> Auto 10s</label><button class="btn-ref" id="btnRefresh" onclick="location.reload()">&#x21BB; REFRESH</button></div>') if live_mode else ''}
+    </div>
   </div>
 
   <div class="kpi-row">
@@ -440,39 +477,108 @@ def build_html(rooms: list, project_name: str, scope_label: str) -> str:
   fCat.addEventListener("change", render);
   fSearch.addEventListener("input", render);
   btnReset.addEventListener("click", () => {{ fRoom.value = "ALL"; fCat.value = "all"; fSearch.value = ""; sortKey = "time_iso"; sortDir = "desc"; render(); }});
+  const autoRef = document.getElementById("autoRef");
+  if (autoRef) {{
+    let refTimer = null;
+    const setAuto = (on) => {{
+      localStorage.setItem("maos_auto_ref", on ? "1" : "0");
+      if (refTimer) clearInterval(refTimer);
+      if (on) refTimer = setInterval(() => location.reload(), 10000);
+    }};
+    autoRef.checked = localStorage.getItem("maos_auto_ref") === "1";
+    setAuto(autoRef.checked);
+    autoRef.addEventListener("change", () => setAuto(autoRef.checked));
+  }}
   render();
 </script>
 </body>
 </html>"""
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Zero-Token Local Context Telemetry Dashboard (multi-agent-os)")
-    parser.add_argument("--all", action="store_true", help="Scan all Antigravity rooms on this machine (ignore registry/workspace filter)")
-    parser.add_argument("--out", default="docs/telemetry_dashboard.html", help="Output HTML file path inside project")
-    parser.add_argument("--no-open", action="store_true", help="Do not auto-open browser after generating HTML")
-    args = parser.parse_args()
-
-    cwd = Path.cwd()
-    project_name = cwd.name
+def generate_dashboard(project_root: Path, include_all: bool, live_mode: bool = False):
+    project_name = project_root.name
+    ws_needles = build_workspace_needles(project_root)
     brain_dir = Path.home() / ".gemini" / "antigravity" / "brain"
-    strict_map, backlog_map = load_room_registry(cwd)
+    strict_map, backlog_map = load_room_registry(project_root)
 
-    rooms = scan_rooms(brain_dir, project_name, strict_map, backlog_map, include_all=args.all)
-    if args.all:
+    rooms = scan_rooms(brain_dir, ws_needles, strict_map, backlog_map, include_all=include_all)
+    if include_all:
         scope_label = "All Local Rooms"
     elif strict_map:
         scope_label = f"Registered Team ({len(strict_map)} Rooms via tools/telemetry_rooms.json)"
     else:
         scope_label = f"Workspace ({project_name})"
 
-    if not rooms and not args.all:
-        rooms = scan_rooms(brain_dir, project_name, {}, backlog_map, include_all=True)[:8]
+    if not rooms and not include_all:
+        rooms = scan_rooms(brain_dir, [], {}, backlog_map, include_all=True)[:8]
         scope_label = "Recent Local Rooms (fallback)"
 
+    return rooms, project_name, scope_label, build_html(rooms, project_name, scope_label, live_mode=live_mode)
+
+
+def serve_live(project_root: Path, include_all: bool, port: int, no_open: bool):
+    class TelemetryHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path not in ("/", "/index.html") and not self.path.startswith("/?"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            _, _, _, html_doc = generate_dashboard(project_root, include_all=include_all, live_mode=True)
+            body = html_doc.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            return
+
+    socketserver.TCPServer.allow_reuse_address = True
+    try:
+        httpd = socketserver.TCPServer(("127.0.0.1", port), TelemetryHandler)
+    except OSError:
+        httpd = socketserver.TCPServer(("127.0.0.1", 0), TelemetryHandler)
+
+    actual_port = httpd.server_address[1]
+    url = f"http://127.0.0.1:{actual_port}/"
+    print("========== TELEMETRY LIVE SERVER (0 TOKEN) ==========")
+    print(f"Project : {project_root.name}")
+    print(f"URL     : {url}")
+    print("Controls: Click [REFRESH] or check [Auto 10s] in browser. Press Ctrl+C to stop.")
+    if not no_open:
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nLive telemetry server stopped.")
+    finally:
+        httpd.server_close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Zero-Token Local Context Telemetry Dashboard (multi-agent-os)")
+    parser.add_argument("--all", action="store_true", help="Scan all Antigravity rooms on this machine (ignore registry/workspace filter)")
+    parser.add_argument("--serve", action="store_true", help="Start live local HTTP server with 1-click Refresh & Auto-10s")
+    parser.add_argument("--port", type=int, default=8765, help="Port for --serve mode (default: 8765, auto-fallback if busy)")
+    parser.add_argument("--out", default="docs/telemetry_dashboard.html", help="Output HTML file path inside project")
+    parser.add_argument("--no-open", action="store_true", help="Do not auto-open browser after generating HTML")
+    args = parser.parse_args()
+
+    project_root = detect_project_root()
+
+    if args.serve:
+        serve_live(project_root, include_all=args.all, port=args.port, no_open=args.no_open)
+        return
+
+    rooms, project_name, scope_label, html_doc = generate_dashboard(project_root, include_all=args.all, live_mode=False)
+
     out_path = Path(args.out)
+    if not out_path.is_absolute():
+        out_path = project_root / out_path
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(build_html(rooms, project_name, scope_label), encoding="utf-8")
+    out_path.write_text(html_doc, encoding="utf-8")
 
     print("========== TELEMETRY DASHBOARD (0 TOKEN) ==========")
     print(f"Project : {project_name}")
